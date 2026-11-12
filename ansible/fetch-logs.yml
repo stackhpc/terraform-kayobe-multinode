@@ -91,3 +91,15 @@
         verify_host: true
         # For jump host
         use_ssh_args: true
+
+    - name: Fetch cloud tests results
+      ansible.posix.synchronize:
+        src: "/home/{{ ansible_user }}/sct-results"
+        dest: "{{ fetch_logs_dest }}/"
+        mode: pull
+        archive: no
+        recursive: true
+        copy_links: true
+        verify_host: true
+        # For jump host
+        use_ssh_args: true

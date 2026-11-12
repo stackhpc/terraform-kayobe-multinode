@@ -457,10 +457,14 @@ function ovn_driver_enabled() {
 function run_sct() {
   # Run SCT. Return non-zero if any tests failed.
 
-  # Set SCT runner group in inventory (needs to be templated because each multinode cluster has a non-deterministic prefix)
+  # Set SCT runner group in inventory (needs to be templated because each multinode cluster has a non-deterministic prefix).
   sed -i "/\[sct_runner\]/a $(grep .*-controller-01 ~/src/kayobe-config/etc/kolla/inventory/overcloud/hosts | head -1)" $KAYOBE_CONFIG_PATH/environments/$KAYOBE_ENVIRONMENT/inventory/kayobe-automation
   
-  if ! run_kayobe playbook run $KAYOBE_CONFIG_PATH/ansible/tools/stackhpc-cloud-tests.yml -e sct_version=main -e skip_sct=ntp; then
+  # Skip backend TLS tests for services that do not yet support backend TLS in kolla-ansible.
+  export SKIP_BACK=manila_api_back,manila_api_external_back,grafana_server_back,grafana_server_external_back,opensearch-dashboards_back,opensearch_dashboards_external_back,opensearch_back,nova_novncproxy_back,nova_novncproxy_external_back,prometheus_alertmanager_back,prometheus_alertmanager_external_back,prometheus_openstack_exporter_back,prometheus_server_back
+
+  # Skip NTP tests as they are not supported on multinode. Skip horizon redirect frontends as they use http.
+  if ! run_kayobe playbook run $KAYOBE_CONFIG_PATH/ansible/tools/stackhpc-cloud-tests.yml -e sct_version=add-tls-testing -e skip_sct=ntp -e skip_backends=$SKIP_BACK -e skip_frontends=horizon_redirect_front,horizon_external_redirect_front; then
     echo "Cloud testing failed"
     return 1
   fi

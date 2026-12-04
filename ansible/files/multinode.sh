@@ -460,7 +460,9 @@ function run_sct() {
   # Set SCT runner group in inventory (needs to be templated because each multinode cluster has a non-deterministic prefix)
   sed -i "/\[sct_runner\]/a $(grep .*-controller-01 ~/src/kayobe-config/etc/kolla/inventory/overcloud/hosts | head -1)" $KAYOBE_CONFIG_PATH/environments/$KAYOBE_ENVIRONMENT/inventory/kayobe-automation
   
-  if ! run_kayobe playbook run $KAYOBE_CONFIG_PATH/ansible/tools/stackhpc-cloud-tests.yml -e sct_version=main -e skip_sct=ntp; then
+  # TEMPORARY: testing the INFRA-702 Ceph tests before they merge to main.
+  # This branch must not be merged.
+  if ! run_kayobe playbook run $KAYOBE_CONFIG_PATH/ansible/tools/stackhpc-cloud-tests.yml -e sct_version=INFRA-702-add-ceph-tests -e skip_sct=ntp; then
     echo "Cloud testing failed"
     return 1
   fi

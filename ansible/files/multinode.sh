@@ -514,6 +514,8 @@ function upgrade_overcloud() {
 
   run_kayobe overcloud host upgrade
   run_kayobe overcloud host configure
+  # needs a restart for VIP to be held earlier than other services
+  run_kayobe overcloud host command run --limit controllers --command "sudo docker restart keepalived"
   # The recovery step's kolla_toolbox expects to contain
   # ansible-runner. Refresh that container first, as the service upgrade that
   # would otherwise update it runs afterwards.

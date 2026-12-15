@@ -514,12 +514,10 @@ function upgrade_overcloud() {
 
   run_kayobe overcloud host upgrade
   run_kayobe overcloud host configure
-  # needs a restart for VIP to be held earlier than other services
-  run_kayobe overcloud host command run --limit controllers --command "sudo docker restart keepalived"
-  # The recovery step's kolla_toolbox expects to contain
-  # ansible-runner. Refresh that container first, as the service upgrade that
-  # would otherwise update it runs afterwards.
-  run_kayobe kolla ansible run deploy-containers -kt kolla_toolbox
+  # Both roles need the new release's config and images before the
+  # recovery runs. The service upgrade that would otherwise do this comes after.
+  run_kayobe overcloud service upgrade -kt kolla_toolbox
+  run_kayobe overcloud service upgrade -kt loadbalancer
   # FIXME: The overcloud host configure triggers parallel reboots due to an
   # selinux state change. This breaks the database. This should be fixed by
   # serialising the reboots inside kayobe.

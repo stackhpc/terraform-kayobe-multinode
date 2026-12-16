@@ -522,7 +522,17 @@ function upgrade_overcloud() {
   # selinux state change. This breaks the database. This should be fixed by
   # serialising the reboots inside kayobe.
   run_kayobe overcloud database recover
+
+  # Needed only if previous release does not already do this. Needed for 2025.1
+  if amphora_driver_enabled; then
+    generate_octavia_certs
+  fi
+
   run_kayobe overcloud service upgrade
+  
+  if amphora_driver_enabled; then
+    register_amphora_image
+  fi
 }
 
 function upgrade_prerequisites() {

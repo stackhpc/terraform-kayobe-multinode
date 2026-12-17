@@ -96,8 +96,7 @@
       when: upgrade | bool
 
     # A tracked passwords.yml is already covered by the stash above, so only the
-    # generated one needs moving out of the checkout's way.
-    # Without this, a potential second attempt could overwrite the file
+    # generated one needs moving.
     - name: Check whether the generated Kolla passwords are tracked
       ansible.builtin.command:
         cmd: git ls-files --error-unmatch {{ generated_passwords_relative_path }}
@@ -129,15 +128,6 @@
         dest: "{{ src_directory }}/{{ kayobe_config_name }}"
         update: "{{ upgrade | bool }}"
 
-    - name: Restore generated Kolla passwords after upgrade checkout
-      ansible.builtin.command:
-        cmd: mv {{ generated_passwords_backup }} {{ generated_passwords_path }}
-        removes: "{{ generated_passwords_backup }}"
-      when: upgrade | bool
-      vars:
-        generated_passwords_path: "{{ src_directory }}/{{ kayobe_config_name }}/etc/kayobe/environments/{{ kayobe_config_environment }}/kolla/passwords.yml"
-        generated_passwords_backup: "{{ ansible_env.HOME }}/kayobe-upgrade-passwords.yml"
-
     - when: upgrade | bool
       block:
         - name: Pop stashed Kayobe Config changes (upgrade)
@@ -162,6 +152,14 @@
               Failed to pop stashed changes after upgrade.
 
               {{ diff_result.stdout }}
+      always:
+        - name: Restore generated Kolla passwords after upgrade checkout
+          ansible.builtin.command:
+            cmd: mv {{ generated_passwords_backup }} {{ generated_passwords_path }}
+            removes: "{{ generated_passwords_backup }}"
+          vars:
+            generated_passwords_path: "{{ src_directory }}/{{ kayobe_config_name }}/etc/kayobe/environments/{{ kayobe_config_environment }}/kolla/passwords.yml"
+            generated_passwords_backup: "{{ ansible_env.HOME }}/kayobe-upgrade-passwords.yml"
 
     - name: Replace TLS changes to avoid git conflicts (upgrade)
       ansible.builtin.shell:

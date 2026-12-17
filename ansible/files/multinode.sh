@@ -262,10 +262,11 @@ function configure_ceph_rgw() {
 
 function amphora_driver_enabled() {
   # Skipped unless the amphora driver is in use.
-  local amphora
-  amphora=$(run_kayobe configuration dump --host controllers[0] --var-name octavia_amphora_driver_enabled) \
-    || { echo "Could not determine octavia_amphora_driver_enabled; skipping Octavia setup."; return 1; }
-  grep -qi true <<< "$amphora"
+  if [[ -z ${amphora_driver_setting:-} ]]; then
+    amphora_driver_setting=$(run_kayobe configuration dump --host controllers[0] --var-name octavia_amphora_driver_enabled) \
+      || { echo "Could not determine octavia_amphora_driver_enabled"; exit 1; }
+  fi
+  grep -qi true <<< "$amphora_driver_setting"
 }
 
 function generate_octavia_certs() {
@@ -523,9 +524,10 @@ function upgrade_overcloud() {
   # serialising the reboots inside kayobe.
   run_kayobe overcloud database recover
 
-  # Needed only if previous release does not already do this. Needed for 2025.1
+  # Needed only if previous release does not already do this. Needed for 2025.1.
   if amphora_driver_enabled; then
     generate_octavia_certs
+    run_kayobe overcloud service deploy -kt octavia
   fi
 
   run_kayobe overcloud service upgrade

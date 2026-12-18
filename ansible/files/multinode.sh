@@ -262,10 +262,11 @@ function configure_ceph_rgw() {
 
 function amphora_driver_enabled() {
   # Skipped unless the amphora driver is in use.
-  local amphora
-  amphora=$(run_kayobe configuration dump --host controllers[0] --var-name octavia_amphora_driver_enabled) \
-    || { echo "Could not determine octavia_amphora_driver_enabled; skipping Octavia setup."; return 1; }
-  grep -qi true <<< "$amphora"
+  if [[ -z ${amphora_driver_setting:-} ]]; then
+    amphora_driver_setting=$(run_kayobe configuration dump --host controllers[0] --var-name octavia_amphora_driver_enabled) \
+      || { echo "Could not determine octavia_amphora_driver_enabled"; exit 1; }
+  fi
+  grep -qi true <<< "$amphora_driver_setting"
 }
 
 function generate_octavia_certs() {
@@ -514,11 +515,26 @@ function upgrade_overcloud() {
 
   run_kayobe overcloud host upgrade
   run_kayobe overcloud host configure
+  # Both roles need the new release's config and images before the
+  # recovery runs. The service upgrade that would otherwise do this comes after.
+  run_kayobe overcloud service upgrade -kt kolla_toolbox
+  run_kayobe overcloud service upgrade -kt loadbalancer
   # FIXME: The overcloud host configure triggers parallel reboots due to an
   # selinux state change. This breaks the database. This should be fixed by
   # serialising the reboots inside kayobe.
   run_kayobe overcloud database recover
+
+  # Needed only if previous release does not already do this. Needed for 2025.1.
+  if amphora_driver_enabled; then
+    generate_octavia_certs
+    run_kayobe overcloud service deploy -kt octavia
+  fi
+
   run_kayobe overcloud service upgrade
+  
+  if amphora_driver_enabled; then
+    register_amphora_image
+  fi
 }
 
 function upgrade_prerequisites() {

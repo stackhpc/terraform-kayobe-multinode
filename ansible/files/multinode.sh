@@ -261,10 +261,10 @@ function configure_ceph_rgw() {
 }
 
 function amphora_driver_enabled() {
-  # Skipped unless the amphora driver is in use.
+  # Falls back to false so that previous releases do not error out
   if [[ -z ${amphora_driver_setting:-} ]]; then
     amphora_driver_setting=$(run_kayobe configuration dump --host controllers[0] --var-name octavia_amphora_driver_enabled) \
-      || { echo "Could not determine octavia_amphora_driver_enabled"; exit 1; }
+      || amphora_driver_setting=false
   fi
   grep -qi true <<< "$amphora_driver_setting"
 }
